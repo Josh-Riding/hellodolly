@@ -3,8 +3,19 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Loader2 } from "lucide-react"
+import { Loader2, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Label } from "@/components/ui/label"
 import { RecipePicker } from "@/components/recipe-picker"
 import { PaperSheet } from "@/components/memory-note"
@@ -27,8 +38,9 @@ export function MemoryForm({
   const onSuccess = () => router.push("/memories")
   const create = trpc.memory.create.useMutation({ onSuccess })
   const update = trpc.memory.update.useMutation({ onSuccess })
+  const remove = trpc.memory.delete.useMutation({ onSuccess })
   const saving = create.isPending || update.isPending
-  const failed = create.isError || update.isError
+  const failed = create.isError || update.isError || remove.isError
   const canSave = body.trim() !== "" && authorName.trim() !== "" && !saving
 
   function save() {
@@ -101,6 +113,46 @@ export function MemoryForm({
           <Link href="/memories">Cancel</Link>
         </Button>
       </div>
+
+      {memoryId && (
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full bg-background text-destructive hover:text-destructive"
+              disabled={remove.isPending}
+            >
+              {remove.isPending ? (
+                <>
+                  <Loader2 className="animate-spin" />
+                  Deleting…
+                </>
+              ) : (
+                <>
+                  <Trash2 className="size-4" />
+                  Delete note
+                </>
+              )}
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete this note?</AlertDialogTitle>
+              <AlertDialogDescription>This can’t be undone.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => remove.mutate({ id: memoryId })}
+                className="bg-destructive text-white hover:bg-destructive/90"
+              >
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   )
 }

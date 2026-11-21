@@ -68,4 +68,16 @@ export const memoryRouter = router({
       if (!memory) throw new TRPCError({ code: "FORBIDDEN", message: "You can only edit your own notes." })
       return memory
     }),
+
+  // Only the author can delete their note.
+  delete: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const [memory] = await db
+        .delete(memories)
+        .where(and(eq(memories.id, input.id), eq(memories.userId, ctx.session.user.id)))
+        .returning({ id: memories.id })
+      if (!memory) throw new TRPCError({ code: "FORBIDDEN", message: "You can only delete your own notes." })
+      return memory
+    }),
 })
