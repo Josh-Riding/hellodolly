@@ -2,9 +2,10 @@
 
 import { useState, useMemo } from "react"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import { ChefHat, Search, Star } from "lucide-react"
+import { ChefHat, ChevronDown, Search, Star } from "lucide-react"
 import type { Recipe } from "@/db/schema"
 const CATEGORIES = [
   "All",
@@ -23,6 +24,32 @@ type ActiveCategory = (typeof CATEGORIES)[number]
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")
 
+
+// Native select, so phones get their own picker. text-base stops iOS zooming on focus.
+function FilterSelect({
+  label,
+  active,
+  ...props
+}: React.ComponentProps<"select"> & { label: string; active: boolean }) {
+  return (
+    <div className="relative min-w-0 flex-1">
+      <select
+        aria-label={label}
+        className={[
+          "h-8 w-full appearance-none truncate rounded-lg border pl-3 pr-8 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm",
+          active ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background",
+        ].join(" ")}
+        {...props}
+      />
+      <ChevronDown
+        className={[
+          "pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2",
+          active ? "text-primary-foreground" : "text-muted-foreground",
+        ].join(" ")}
+      />
+    </div>
+  )
+}
 
 export function RecipesBrowser({
   recipes,
@@ -96,45 +123,45 @@ export function RecipesBrowser({
           />
         </div>
 
-        {/* Category pills */}
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => setFavoritesOnly((f) => !f)} aria-pressed={favoritesOnly}>
-            <Badge
-              variant={favoritesOnly ? "default" : "outline"}
-              className="cursor-pointer select-none gap-1 transition-colors"
-            >
-              <Star className={favoritesOnly ? "size-3 fill-current" : "size-3"} />
-              Favorites
-            </Badge>
-          </button>
-          {CATEGORIES.map((cat) => (
-            <button key={cat} onClick={() => setActiveCategory(cat)}>
-              <Badge
-                variant={activeCategory === cat ? "default" : "outline"}
-                className="cursor-pointer select-none transition-colors"
-              >
-                {cat}
-              </Badge>
-            </button>
-          ))}
-        </div>
-
-        {/* Kitchen pills */}
-        {kitchens.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <ChefHat className="size-4 text-muted-foreground" aria-label="Kitchens" />
-            {[null, ...kitchens].map((k) => (
-              <button key={k ?? "all"} onClick={() => setActiveKitchen(k)}>
-                <Badge
-                  variant={activeKitchen === k ? "default" : "outline"}
-                  className="cursor-pointer select-none transition-colors"
-                >
-                  {k ?? "All kitchens"}
-                </Badge>
-              </button>
+        {/* Filters */}
+        <div className="flex gap-2">
+          <Button
+            variant={favoritesOnly ? "default" : "outline"}
+            size="icon"
+            onClick={() => setFavoritesOnly((f) => !f)}
+            aria-pressed={favoritesOnly}
+            aria-label="Favorites only"
+          >
+            <Star className={favoritesOnly ? "fill-current" : ""} />
+          </Button>
+          <FilterSelect
+            label="Category"
+            active={activeCategory !== "All"}
+            value={activeCategory}
+            onChange={(e) => setActiveCategory(e.target.value as ActiveCategory)}
+          >
+            {CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat === "All" ? "All categories" : cat}
+              </option>
             ))}
-          </div>
-        )}
+          </FilterSelect>
+          {kitchens.length > 0 && (
+            <FilterSelect
+              label="Kitchen"
+              active={activeKitchen !== null}
+              value={activeKitchen ?? ""}
+              onChange={(e) => setActiveKitchen(e.target.value || null)}
+            >
+              <option value="">All kitchens</option>
+              {kitchens.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </FilterSelect>
+          )}
+        </div>
 
         {/* Recipe list */}
         {grouped.length === 0 ? (
